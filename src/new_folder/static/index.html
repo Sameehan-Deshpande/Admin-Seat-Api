@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SeatAPI — Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden px-4 py-3 rounded-lg shadow-lg text-sm font-medium transition-all"></div>
+
+  <!-- AUTH VIEW -->
+  <div id="auth-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-8 shadow-2xl">
+      <div class="text-center mb-6">
+        <h1 class="text-2xl font-bold text-white tracking-tight">SeatAPI Admin</h1>
+        <p class="text-slate-400 text-sm mt-1">Manage events & inspect bookings</p>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex bg-slate-800 rounded-lg p-1 mb-6">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-medium rounded-md bg-indigo-600 text-white transition">Login</button>
+        <button id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2 text-sm font-medium rounded-md text-slate-300 hover:text-white transition">Register Admin</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Phone Number</label>
+          <input id="login-phone" type="tel" required placeholder="9876543210"
+            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg text-sm transition">
+          Sign In
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Admin Name</label>
+          <input id="register-name" type="text" required placeholder="Jane Doe"
+            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Phone Number</label>
+          <input id="register-phone" type="tel" required placeholder="9876543210"
+            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Password</label>
+          <input id="register-password" type="password" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-lg text-sm transition">
+          Create Admin Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboard-view" class="hidden min-h-screen">
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-sm">S</span>
+          <h1 class="font-semibold text-lg text-white">SeatAPI Admin</h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="openEventModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition">
+            + New Event
+          </button>
+          <button onclick="logout()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm rounded-lg transition">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <!-- Stats Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <p class="text-xs text-slate-400 uppercase tracking-wider">Total Events</p>
+          <p id="stat-events" class="text-2xl font-bold text-white mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <p class="text-xs text-slate-400 uppercase tracking-wider">Total Capacity</p>
+          <p id="stat-capacity" class="text-2xl font-bold text-white mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <p class="text-xs text-slate-400 uppercase tracking-wider">Available Seats</p>
+          <p id="stat-available" class="text-2xl font-bold text-emerald-400 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Events Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+          <h2 class="font-semibold text-white">Your Events</h2>
+          <button onclick="loadEvents()" class="text-xs text-indigo-400 hover:text-indigo-300">Refresh</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
+              <tr>
+                <th class="px-6 py-3">ID</th>
+                <th class="px-6 py-3">Title</th>
+                <th class="px-6 py-3">Category</th>
+                <th class="px-6 py-3">Venue</th>
+                <th class="px-6 py-3">Time</th>
+                <th class="px-6 py-3">Seats (Avail / Total)</th>
+                <th class="px-6 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="events-tbody" class="divide-y divide-slate-800 text-slate-200">
+              <tr><td colspan="7" class="px-6 py-8 text-center text-slate-500">Loading events...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- CREATE / EDIT EVENT MODAL -->
+  <div id="event-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-40 p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="event-modal-title" class="text-lg font-semibold text-white">Create Event</h3>
+        <button onclick="closeEventModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form id="event-form" onsubmit="handleSaveEvent(event)" class="space-y-4">
+        <input type="hidden" id="event-id" />
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Title</label>
+          <input id="event-title" type="text" required placeholder="Tech Summit 2026"
+            class="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Category</label>
+            <select id="event-category" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500">
+              <option value="music">music</option>
+              <option value="comedy">comedy</option>
+              <option value="workshop">workshop</option>
+              <option value="sports">sports</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Total Seats</label>
+            <input id="event-total-seats" type="number" min="1" required placeholder="100"
+              class="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Venue</label>
+          <input id="event-venue" type="text" required placeholder="Main Auditorium"
+            class="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Date & Time</label>
+          <input id="event-time" type="datetime-local" required
+            class="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeEventModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-sm rounded-lg">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg">Save Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ATTENDEES MODAL -->
+  <div id="attendees-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-40 p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-4xl p-6 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-4">
+          <h3 id="attendees-modal-title" class="text-lg font-semibold text-white">Event Attendees</h3>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input id="active-only-toggle" type="checkbox" onchange="reloadAttendees()" class="rounded border-slate-700 bg-slate-950 text-indigo-600" />
+            Active only
+          </label>
+        </div>
+        <button onclick="closeAttendeesModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <div class="overflow-y-auto border border-slate-800 rounded-lg">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-950 text-slate-400 text-xs uppercase sticky top-0">
+            <tr>
+              <th class="px-4 py-3">Ticket ID</th>
+              <th class="px-4 py-3">Attendee Name</th>
+              <th class="px-4 py-3">Customer ID</th>
+              <th class="px-4 py-3">Booked At</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="attendees-tbody" class="divide-y divide-slate-800 text-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "seatapi_admin_token";
+    let eventsCache = [];
+    let currentAttendeeEvent = { id: null, title: "" };
+
+    function getToken() { return localStorage.getItem(TOKEN_KEY); }
+    function setToken(t) { localStorage.setItem(TOKEN_KEY, t); }
+    function clearToken() { localStorage.removeItem(TOKEN_KEY); }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed top-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-sm font-medium ${isError ? "bg-rose-600 text-white" : "bg-emerald-600 text-white"}`;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("login-form").classList.toggle("hidden", !isLogin);
+      document.getElementById("register-form").classList.toggle("hidden", isLogin);
+      document.getElementById("tab-login").className = `flex-1 py-2 text-sm font-medium rounded-md transition ${isLogin ? "bg-indigo-600 text-white" : "text-slate-300 hover:text-white"}`;
+      document.getElementById("tab-register").className = `flex-1 py-2 text-sm font-medium rounded-md transition ${!isLogin ? "bg-emerald-600 text-white" : "text-slate-300 hover:text-white"}`;
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      const token = getToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      if (options.body) headers["Content-Type"] = "application/json";
+
+      const res = await fetch(path, { ...options, headers });
+      if (res.status === 401) {
+        logout();
+        throw new Error("Session expired. Please login again.");
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = Array.isArray(data.detail)
+          ? data.detail.map(d => `${d.loc?.slice(-1)}: ${d.msg}`).join(", ")
+          : (data.detail || `Request failed (${res.status})`);
+        const err = new Error(msg);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const payload = {
+        phone_number: Number(document.getElementById("login-phone").value.trim()),
+        admin_password: document.getElementById("login-password").value
+      };
+      try {
+        const data = await apiFetch("/auth/login", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        setToken(data.access_token);
+        showToast("Logged in successfully");
+        showDashboard();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const payload = {
+        admin_name: document.getElementById("register-name").value.trim(),
+        phone_number: Number(document.getElementById("register-phone").value.trim()),
+        admin_password: document.getElementById("register-password").value
+      };
+      try {
+        await apiFetch("/auth/register", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        showToast("Admin registered! Please log in.");
+        switchAuthTab("login");
+        document.getElementById("login-phone").value = payload.phone_number;
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function logout() {
+      clearToken();
+      document.getElementById("dashboard-view").classList.add("hidden");
+      document.getElementById("auth-view").classList.remove("hidden");
+    }
+
+    function showDashboard() {
+      document.getElementById("auth-view").classList.add("hidden");
+      document.getElementById("dashboard-view").classList.remove("hidden");
+      loadEvents();
+    }
+
+    async function loadEvents() {
+      const tbody = document.getElementById("events-tbody");
+      try {
+        const events = await apiFetch("/events/");
+        eventsCache = events;
+        document.getElementById("stat-events").textContent = events.length;
+        document.getElementById("stat-capacity").textContent = events.reduce((s, e) => s + (e.total_seats || 0), 0);
+        document.getElementById("stat-available").textContent = events.reduce((s, e) => s + (e.available_seats || 0), 0);
+
+        tbody.innerHTML = events.map(ev => `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="px-6 py-4 text-slate-400">#${ev.id}</td>
+            <td class="px-6 py-4 font-medium text-white">${ev.title}</td>
+            <td class="px-6 py-4"><span class="px-2 py-0.5 text-xs rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">${ev.category}</span></td>
+            <td class="px-6 py-4 text-slate-300">${ev.venue}</td>
+            <td class="px-6 py-4 text-slate-300 text-xs">${new Date(ev.time).toLocaleString()}</td>
+            <td class="px-6 py-4">
+              <span class="font-semibold text-emerald-400">${ev.available_seats}</span>
+              <span class="text-slate-500"> / ${ev.total_seats}</span>
+            </td>
+            <td class="px-6 py-4 text-right space-x-2 whitespace-nowrap">
+              <button onclick="viewAttendees(${ev.id}, '${ev.title.replace(/'/g, "\\'")}')" class="px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 text-indigo-300 rounded">Attendees</button>
+              <button onclick="editEvent(${ev.id})" class="px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 rounded">Edit</button>
+              <button onclick="deleteEvent(${ev.id})" class="px-2.5 py-1 text-xs bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded">Delete</button>
+            </td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        if (err.status === 404) {
+          eventsCache = [];
+          document.getElementById("stat-events").textContent = "0";
+          document.getElementById("stat-capacity").textContent = "0";
+          document.getElementById("stat-available").textContent = "0";
+          tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-500">No events yet. Click "+ New Event" to create one.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-rose-400">${err.message}</td></tr>`;
+      }
+    }
+
+    function getLocalMinDateTime() {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  return now.toISOString().slice(0, 16);
+}
+
+function openEventModal(ev = null) {
+  document.getElementById("event-modal-title").textContent = ev ? `Edit Event #${ev.id}` : "Create Event";
+  document.getElementById("event-id").value = ev ? ev.id : "";
+  document.getElementById("event-title").value = ev ? ev.title : "";
+  document.getElementById("event-category").value = ev ? ev.category : "music";
+  document.getElementById("event-venue").value = ev ? ev.venue : "";
+  document.getElementById("event-total-seats").value = ev ? ev.total_seats : "";
+  document.getElementById("event-time").min = getLocalMinDateTime();
+  document.getElementById("event-time").value = ev ? new Date(ev.time).toISOString().slice(0, 16) : "";
+  document.getElementById("event-modal").classList.remove("hidden");
+  document.getElementById("event-modal").classList.add("flex");
+}
+    function closeEventModal() {
+      document.getElementById("event-modal").classList.add("hidden");
+      document.getElementById("event-modal").classList.remove("flex");
+    }
+
+    function editEvent(id) {
+      const ev = eventsCache.find(e => e.id === id);
+      if (ev) openEventModal(ev);
+    }
+
+    async function handleSaveEvent(e) {
+      e.preventDefault();
+      const id = document.getElementById("event-id").value;
+      const payload = {
+        title: document.getElementById("event-title").value.trim(),
+        category: document.getElementById("event-category").value,
+        venue: document.getElementById("event-venue").value.trim(),
+        total_seats: Number(document.getElementById("event-total-seats").value),
+        time: new Date(document.getElementById("event-time").value).toISOString()
+      };
+      try {
+        if (id) {
+          await apiFetch(`/events/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
+          showToast("Event updated");
+        } else {
+          await apiFetch("/events/", { method: "POST", body: JSON.stringify(payload) });
+          showToast("Event created");
+        }
+        closeEventModal();
+        loadEvents();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function deleteEvent(id) {
+      if (!confirm(`Delete event #${id} and all its tickets?`)) return;
+      try {
+        await apiFetch(`/events/${id}`, { method: "DELETE" });
+        showToast("Event deleted");
+        loadEvents();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function viewAttendees(eventId, title) {
+      currentAttendeeEvent = { id: eventId, title };
+      document.getElementById("attendees-modal-title").textContent = `Attendees — ${title}`;
+      document.getElementById("active-only-toggle").checked = false;
+      document.getElementById("attendees-modal").classList.remove("hidden");
+      document.getElementById("attendees-modal").classList.add("flex");
+      reloadAttendees();
+    }
+
+    async function reloadAttendees() {
+      const { id } = currentAttendeeEvent;
+      if (!id) return;
+      const activeOnly = document.getElementById("active-only-toggle").checked;
+      const tbody = document.getElementById("attendees-tbody");
+      tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Loading...</td></tr>`;
+      try {
+        const url = activeOnly ? `/handler/${id}/attendees?active_only=true` : `/handler/${id}/attendees`;
+        const tickets = await apiFetch(url);
+        if (!tickets.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No attendees found.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = tickets.map(t => `
+          <tr>
+            <td class="px-4 py-3 text-slate-400">#${t.id}</td>
+            <td class="px-4 py-3 font-medium text-white">${t.attendee_name}</td>
+            <td class="px-4 py-3 text-slate-300">#${t.customer_id}</td>
+            <td class="px-4 py-3 text-xs text-slate-400">${new Date(t.booked_at).toLocaleString()}</td>
+            <td class="px-4 py-3">
+              ${t.cancelled
+                ? `<span class="px-2 py-0.5 text-xs rounded-full bg-rose-500/20 text-rose-300">Cancelled</span>`
+                : `<span class="px-2 py-0.5 text-xs rounded-full bg-emerald-500/20 text-emerald-300">Active</span>`}
+            </td>
+            <td class="px-4 py-3 text-right">
+              ${t.cancelled
+                ? `<span class="text-xs text-slate-600">—</span>`
+                : `<button onclick="cancelTicket(${id}, ${t.id})" class="px-2.5 py-1 text-xs bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded">Cancel</button>`}
+            </td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-rose-400">${err.message}</td></tr>`;
+      }
+    }
+
+    async function cancelTicket(eventId, ticketId) {
+      if (!confirm(`Cancel ticket #${ticketId}?`)) return;
+      try {
+        await apiFetch(`/handler/${eventId}/${ticketId}`, { method: "DELETE" });
+        showToast(`Ticket #${ticketId} cancelled`);
+        reloadAttendees();
+        loadEvents(); // refresh available_seats count
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function closeAttendeesModal() {
+      document.getElementById("attendees-modal").classList.add("hidden");
+      document.getElementById("attendees-modal").classList.remove("flex");
+    }
+
+    if (getToken()) showDashboard();
+  </script>
+</body>
+</html>
