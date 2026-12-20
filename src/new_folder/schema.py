@@ -16,6 +16,7 @@ class BookingCreate(BaseModel):
     customer_id:int
 
 class BookingRead(BookingCreate):
+    ticket_id:int
     attendee_name:str
     booked_at:datetime
     cancelled:bool|None=None
